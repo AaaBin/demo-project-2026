@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% block title %}Revision Workspace · Architecture Kata{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+    <div>
+        <h1 class="text-3xl font-semibold">Revise your design</h1>
+        <p class="mt-2 text-slate-500">Update the workspace after discussing the AI feedback.</p>
+    </div>
+    <div class="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+        <span class="rounded-full bg-emerald-100 px-3 py-1 text-sm font-medium text-emerald-700">Phase: {{ session.get_phase_display }}</span>
+        <button id="save-button" class="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:border-slate-400 hover:bg-slate-50">Save revision</button>
+        <button id="finish-button" class="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-700">Finish revision</button>
+    </div>
+</div>
+<div class="grid gap-6 lg:grid-cols-[280px,1fr]">
+    <aside class="rounded-2xl bg-white p-4 shadow">
+        <h2 class="mb-4 text-lg font-semibold">Workspace files</h2>
+        <div id="file-list" class="space-y-2"></div>
+        <div class="mt-6 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500">
+            Use the header actions to save or submit while keeping the file rail focused on navigation.
+        </div>
+    </aside>
+    <section class="overflow-hidden rounded-2xl bg-white shadow">
+        <div class="border-b px-4 py-3 text-sm text-slate-500" id="active-file-name"></div>
+        <div id="editor" class="h-[70vh]"></div>
+    </section>
+</div>
+<p id="status" class="mt-4 text-sm text-slate-500"></p>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.44.0/min/vs/loader.js"></script>
+<script>
+    const files = {{ workspace_files_payload|safe }};
+    const csrfToken = '{{ csrf_token }}';
+    const saveUrl = '{{ save_url }}';
+    const finishUrl = '{{ finish_url }}';
+    let editor;
+    let currentFileId = files.length ? files[0].id : null;
+
+    function currentFile() {
+        return files.find((file) => file.id === currentFileId);
+    }
+
+    function renderFiles() {
+        const container = document.getElementById('file-list');
+        container.innerHTML = '';
+        files.forEach((file) => {
+            const button = document.createElement('button');
+            button.className = 'w-full rounded border px-3 py-2 text-left text-sm ' + (file.id === currentFileId ? 'border-indigo-500 bg-indigo-50 text-indigo-700' : 'border-slate-200');
+            button.textContent = file.name;
+            button.onclick = () => {
+                currentFileId = file.id;
+                document.getElementById('active-file-name').textContent = file.name;
+                editor.setValue(file.content || '');
+                renderFiles();
+            };
+            container.appendChild(button);
+        });
+        if (currentFile()) {
+            document.getElementById('active-file-name').textContent = currentFile().name;
+        }
+    }
+
+    function saveFile() {
+        const file = currentFile();
+        if (!file) return;
+        const body = new URLSearchParams({ file_id: file.id, content: editor.getValue() });
+        fetch(saveUrl, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': csrfToken, 'Content-Type': 'application/x-www-form-urlencoded' },
+            body,
+        }).then((response) => response.json()).then((data) => {
+            if (data.error) {
+                document.getElementById('status').textContent = data.error;
+                return;
+            }
+            file.content = editor.getValue();
+            document.getElementById('status').textContent = 'Saved version ' + data.version + '.';
+        });
+    }
+
+    function finishRevision() {
+        fetch(finishUrl, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': csrfToken },
+        }).then((response) => response.json()).then((data) => {
+            if (data.error) {
+                document.getElementById('status').textContent = data.error;
+                return;
+            }
+            window.location.href = data.redirect_url;
+        });
+    }
+
+    document.getElementById('save-button').addEventListener('click', saveFile);
+    document.getElementById('finish-button').addEventListener('click', finishRevision);
+
+    require.config({ paths: { vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.44.0/min/vs' } });
+    require(['vs/editor/editor.main'], function () {
+        editor = monaco.editor.create(document.getElementById('editor'), {
+            value: currentFile() ? currentFile().content : '',
+            language: 'markdown',
+            theme: 'vs-light',
+            automaticLayout: true,
+            minimap: { enabled: false },
+        });
+        renderFiles();
+
+        let autoSaveTimer = null;
+        editor.onDidChangeModelContent(function () {
+            clearTimeout(autoSaveTimer);
+            document.getElementById('status').textContent = 'Unsaved changes…';
+            autoSaveTimer = setTimeout(function () {
+                saveFile();
+            }, 2000);
+        });
+    });
+</script>
+{% endblock %}

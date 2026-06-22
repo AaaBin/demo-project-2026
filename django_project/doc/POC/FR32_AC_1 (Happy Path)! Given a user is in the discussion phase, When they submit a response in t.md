@@ -1,0 +1,3 @@
+- **FR32_AC_1** (Happy Path): Given a user is in the discussion phase, When they submit a response in the chat interface, Then their message appears in the chat log and the AI replies sequentially. [\[8\]](https://app.heptabase.com/678f5428-4326-45ca-92d6-3e8d1775de92/card/5c0b9c86-8724-4578-a3ad-c9b13e1fa310?\_agentLine=21#50341655-51b8-4eed-ab10-3a2974864b5c)
+
+- **FR32_AC_2** (Unhappy Path): Given a user types an empty string or spaces, When they click send, Then the interface disables the submission or shows a validation error. [\[8\]](https://app.heptabase.com/678f5428-4326-45ca-92d6-3e8d1775de92/card/5c0b9c86-8724-4578-a3ad-c9b13e1fa310?\_agentLine=21#50341655-51b8-4eed-ab10-3a2974864b5c)

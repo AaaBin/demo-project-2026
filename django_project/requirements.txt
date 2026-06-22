@@ -1,0 +1,12 @@
+Django>=6.0.6
+psycopg2-binary>=2.9.9
+python-decouple>=3.8
+argon2-cffi>=23.1.0
+cryptography==46.0.3
+langchain>=0.3.30
+langchain-litellm==0.6.4
+langfuse>=2.0
+bleach>=6.1
+pytest>=7.4
+pytest-django>=4.7
+coverage>=7.3

@@ -1,0 +1,1 @@
+- **FR51_AC_1** (Happy Path): Given the backend requires an AI analysis, When a formatted prompt is sent to the LLM endpoint, Then the system successfully parses the text or JSON response returned by the LLM. [\[12\]](https://app.heptabase.com/678f5428-4326-45ca-92d6-3e8d1775de92/card/5c0b9c86-8724-4578-a3ad-c9b13e1fa310?\_agentLine=29#089a2016-a183-4251-be21-0b9765753aa9)

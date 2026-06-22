@@ -1,0 +1,194 @@
+{% extends 'base.html' %}
+{% block title %}Home · Architecture Kata{% endblock %}
+{% block content %}
+<div class="space-y-10">
+
+    {# ── Primary actions ─────────────────────────────────────────────────── #}
+    <div class="grid gap-4 sm:grid-cols-3">
+        {# Start randomly #}
+        <form method="post" action="{% url 'sessions:start_random' %}">
+            {% csrf_token %}
+            <button type="submit"
+                class="flex w-full flex-col items-center gap-3 rounded-2xl bg-indigo-600 p-6 text-white shadow hover:bg-indigo-700 transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 opacity-90" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span class="text-lg font-semibold">Start randomly</span>
+                <span class="text-sm text-indigo-200">Pick a random kata for me</span>
+            </button>
+        </form>
+
+        {# Choose a kata #}
+        <button id="choose-btn"
+            class="flex w-full flex-col items-center gap-3 rounded-2xl bg-white p-6 shadow hover:bg-slate-50 transition-colors border border-slate-200">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+            </svg>
+            <span class="text-lg font-semibold text-slate-800">Choose a kata</span>
+            <span class="text-sm text-slate-500">Browse all available katas</span>
+        </button>
+
+        {# Continue #}
+        <button id="continue-btn"
+            class="flex w-full flex-col items-center gap-3 rounded-2xl bg-white p-6 shadow hover:bg-slate-50 transition-colors border border-slate-200">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span class="text-lg font-semibold text-slate-800">Continue</span>
+            <span class="text-sm text-slate-500">
+                {% if sessions_with_urls %}{{ sessions_with_urls|length }} session{{ sessions_with_urls|length|pluralize }} in progress{% else %}No active sessions{% endif %}
+            </span>
+        </button>
+    </div>
+
+    {# ── Choose a kata panel ──────────────────────────────────────────────── #}
+    <div id="choose-panel" class="hidden space-y-4">
+        <h2 class="text-xl font-semibold">Choose a kata</h2>
+        {% if katas %}
+            <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {% for kata in katas %}
+                    <article class="rounded-2xl bg-white p-6 shadow flex flex-col justify-between">
+                        <div>
+                            <h3 class="text-lg font-semibold">{{ kata.title }}</h3>
+                            <p class="mt-2 text-sm leading-6 text-slate-600">{{ kata.description }}</p>
+                        </div>
+                        <div class="mt-4">
+                            {% if kata.active_session %}
+                                <button
+                                    class="rounded bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-700 transition-colors"
+                                    data-kata-id="{{ kata.id }}"
+                                    data-kata-title="{{ kata.title }}"
+                                    data-session-id="{{ kata.active_session }}"
+                                    onclick="openConflictDialog(this)">
+                                    Start / Continue
+                                </button>
+                            {% else %}
+                                <form method="post" action="{% url 'sessions:start' kata.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="rounded bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-700 transition-colors">Start</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center shadow-sm">
+                <p class="text-slate-500">No katas yet. Run <code>python manage.py seed_data</code> to load sample content.</p>
+            </div>
+        {% endif %}
+    </div>
+
+    {# ── Continue panel ───────────────────────────────────────────────────── #}
+    <div id="continue-panel" class="hidden space-y-4">
+        <h2 class="text-xl font-semibold">Continue a session</h2>
+        {% if sessions_with_urls %}
+            <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {% for session, url in sessions_with_urls %}
+                    <a href="{{ url }}"
+                        data-session-id="{{ session.id }}"
+                        class="rounded-2xl bg-white p-6 shadow hover:bg-slate-50 transition-colors flex flex-col gap-2 border border-slate-100">
+                        <span class="text-lg font-semibold">{{ session.kata.title }}</span>
+                        <span class="inline-flex w-fit rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-700">{{ session.get_phase_display }}</span>
+                        <span class="text-xs text-slate-400">Updated {{ session.updated_at|timesince }} ago</span>
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center shadow-sm">
+                <p class="text-slate-500">No sessions in progress.</p>
+            </div>
+        {% endif %}
+    </div>
+
+</div>
+
+{# ── Conflict dialog ──────────────────────────────────────────────────────── #}
+<div id="conflict-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+        <h3 class="text-lg font-semibold">Session already in progress</h3>
+        <p class="mt-2 text-sm text-slate-600" id="conflict-body"></p>
+        <div class="mt-6 flex justify-end gap-3">
+            <button onclick="closeConflictDialog()" class="rounded px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 transition-colors">Cancel</button>
+            <a id="conflict-continue-link" href="#" class="rounded bg-slate-800 px-4 py-2 text-sm text-white hover:bg-slate-700 transition-colors">Continue existing</a>
+            <form id="conflict-new-form" method="post" action="" class="inline">
+                {% csrf_token %}
+                <button type="submit" class="rounded bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-700 transition-colors">Start new one</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const chooseBtn = document.getElementById('choose-btn');
+    const continueBtn = document.getElementById('continue-btn');
+    const choosePanel = document.getElementById('choose-panel');
+    const continuePanel = document.getElementById('continue-panel');
+
+    function activatePanel(panel, btn, ringColor) {
+        choosePanel.classList.add('hidden');
+        continuePanel.classList.add('hidden');
+        chooseBtn.classList.remove('ring-2', 'ring-indigo-500');
+        continueBtn.classList.remove('ring-2', 'ring-emerald-500');
+        if (panel) {
+            panel.classList.remove('hidden');
+            btn.classList.add('ring-2', ringColor);
+        }
+    }
+
+    let choosePanelOpen = false;
+    let continuePanelOpen = false;
+
+    chooseBtn.addEventListener('click', () => {
+        choosePanelOpen = !choosePanelOpen;
+        continuePanelOpen = false;
+        activatePanel(choosePanelOpen ? choosePanel : null, chooseBtn, 'ring-indigo-500');
+    });
+    continueBtn.addEventListener('click', () => {
+        continuePanelOpen = !continuePanelOpen;
+        choosePanelOpen = false;
+        activatePanel(continuePanelOpen ? continuePanel : null, continueBtn, 'ring-emerald-500');
+    });
+
+    // Auto-open continue panel when there are active sessions
+    {% if has_active_sessions %}
+    continuePanelOpen = true;
+    activatePanel(continuePanel, continueBtn, 'ring-emerald-500');
+    {% endif %}
+
+    // Conflict dialog
+    const conflictModal = document.getElementById('conflict-modal');
+
+    // Build a map of sessionId -> resume URL from the server-rendered sessions list
+    const sessionUrls = {};
+    document.querySelectorAll('#continue-panel a[data-session-id]').forEach(a => {
+        sessionUrls[a.dataset.sessionId] = a.href;
+    });
+
+    function openConflictDialog(btn) {
+        const kataTitle = btn.dataset.kataTitle;
+        const sessionId = btn.dataset.sessionId;
+        const kataId = btn.dataset.kataId;
+        document.getElementById('conflict-body').textContent =
+            'You have an unfinished session for "' + kataTitle + '". Would you like to continue it or start a brand-new one?';
+        // Link to resume URL if we have it; otherwise fall back to design URL (server will redirect)
+        const resumeUrl = sessionUrls[sessionId] || '/sessions/' + sessionId + '/design/';
+        document.getElementById('conflict-continue-link').href = resumeUrl;
+        document.getElementById('conflict-new-form').action = '/sessions/start-fresh/' + kataId + '/';
+        conflictModal.classList.remove('hidden');
+        conflictModal.classList.add('flex');
+    }
+
+    function closeConflictDialog() {
+        conflictModal.classList.add('hidden');
+        conflictModal.classList.remove('flex');
+    }
+
+    conflictModal.addEventListener('click', (e) => {
+        if (e.target === conflictModal) closeConflictDialog();
+    });
+</script>
+{% endblock %}

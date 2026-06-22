@@ -1,0 +1,3 @@
+- **FR02_AC_1** (Happy Path): Given an authenticated user is viewing a kata, When they click the "Start Session" button, Then a new session is initialized and they are directed to the design phase. [\[2\]](https://app.heptabase.com/678f5428-4326-45ca-92d6-3e8d1775de92/card/5c0b9c86-8724-4578-a3ad-c9b13e1fa310?\_agentLine=9#ebe04957-2837-42b9-bdef-96b129c94379)
+
+- **FR02_AC_2** (Unhappy Path): Given a user already has an active session for a specific kata, When they attempt to start a new one, Then the system prompts them to either resume or discard the ongoing session. [\[2\]](https://app.heptabase.com/678f5428-4326-45ca-92d6-3e8d1775de92/card/5c0b9c86-8724-4578-a3ad-c9b13e1fa310?\_agentLine=9#ebe04957-2837-42b9-bdef-96b129c94379)

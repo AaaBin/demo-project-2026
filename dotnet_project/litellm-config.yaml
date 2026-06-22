@@ -1,0 +1,51 @@
+model_list:
+  - model_name: gemini-3.5-flash
+    litellm_params:
+      model: gemini/gemini-3.5-flash
+      api_key: os.environ/GOOGLE_API_KEY
+      
+  - model_name: gemini-3.1-pro
+    litellm_params:
+      model: gemini/gemini-3.1-pro
+      api_key: os.environ/GOOGLE_API_KEY
+  - model_name: gemini-3.1-flash-lite
+    litellm_params:
+      model: gemini/gemini-3.1-flash-lite
+      api_key: os.environ/GOOGLE_API_KEY
+
+litellm_settings:    
+  # Rate limiting (optional)
+  # num_retries: 3
+  # request_timeout: 600
+  
+  # Streaming support
+  stream: true
+
+guardrails:
+  - guardrail_name: "comprehensive-filter"
+    litellm_params:
+      guardrail: litellm_content_filter
+      mode: "pre_call"
+      default_on: true      
+      # Harmful content categories
+      categories:
+        - category: "harmful_violence"
+          enabled: true
+          action: "BLOCK"
+          severity_threshold: "high"
+      # PII patterns
+      patterns:
+        - pattern_type: "prebuilt"
+          pattern_name: "us_ssn"
+          action: "BLOCK"
+        - pattern_type: "prebuilt"
+          pattern_name: "email"
+          action: "MASK"
+      # Custom keywords
+      blocked_words:
+        - keyword: "confidential"
+          action: "BLOCK"
+  
+general_settings:
+  master_key: sk-1234
+  database_url: "postgresql://archkata:archkata_dev_password@postgres:5432/litellm"

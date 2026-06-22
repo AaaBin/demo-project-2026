@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Architecture Kata{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    {% block head %}{% endblock %}
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-900">
+    <nav class="border-b bg-white">
+        <div class="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
+            <a href="{% url 'home' %}" class="text-lg font-semibold text-indigo-600">Architecture Kata</a>
+            <div class="flex items-center gap-4 text-sm">
+                {% if request.user.is_authenticated %}
+                    <span class="text-slate-500">{{ request.user.email }}</span>
+                    <form method="post" action="{% url 'accounts:logout' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="rounded bg-slate-900 px-3 py-2 text-white">Logout</button>
+                    </form>
+                {% else %}
+                    <a href="{% url 'accounts:login' %}" class="text-slate-600 hover:text-slate-900">Login</a>
+                    <a href="{% url 'accounts:register' %}" class="rounded bg-indigo-600 px-3 py-2 text-white">Register</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+    <main class="mx-auto max-w-7xl px-6 py-8">
+        <!-- {% if messages %}
+            <div class="mb-6 space-y-3">
+                {% for message in messages %}
+                    <div class="rounded border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-900">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %} -->
+        {% block content %}{% endblock %}
+    </main>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Login · Architecture Kata{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-md rounded-2xl bg-white p-8 shadow">
+    <h1 class="mb-2 text-2xl font-semibold">Welcome back</h1>
+    <p class="mb-6 text-sm text-slate-500">Sign in to continue your kata sessions.</p>
+    <form method="post" class="space-y-4">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div>
+            <label class="mb-1 block text-sm font-medium">Email</label>
+            {{ form.email }}
+            {{ form.email.errors }}
+        </div>
+        <div>
+            <label class="mb-1 block text-sm font-medium">Password</label>
+            {{ form.password }}
+            {{ form.password.errors }}
+        </div>
+        <button type="submit" class="w-full rounded bg-slate-900 px-4 py-2 font-medium text-white">Login</button>
+    </form>
+</div>
+{% endblock %}

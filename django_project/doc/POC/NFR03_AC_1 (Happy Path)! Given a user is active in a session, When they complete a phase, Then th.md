@@ -1,0 +1,3 @@
+- **NFR03_AC_1** (Happy Path): Given a user is active in a session, When they complete a phase, Then the system strictly transitions them to the very next phase in the defined sequence. [\[15\]](https://app.heptabase.com/678f5428-4326-45ca-92d6-3e8d1775de92/card/5c0b9c86-8724-4578-a3ad-c9b13e1fa310?\_agentLine=37#c0c9848e-dff9-4ccf-a07d-c4b251b9b8bd)
+
+- **NFR03_AC_2** (Security Constraint): Given a user attempts to manipulate API calls to skip the review phase and jump to rating, When the request reaches the server, Then the server rejects the state transition as invalid and preserves the current state. [\[15\]](https://app.heptabase.com/678f5428-4326-45ca-92d6-3e8d1775de92/card/5c0b9c86-8724-4578-a3ad-c9b13e1fa310?\_agentLine=37#c0c9848e-dff9-4ccf-a07d-c4b251b9b8bd)

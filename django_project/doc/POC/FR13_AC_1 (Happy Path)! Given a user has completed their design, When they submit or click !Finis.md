@@ -1,0 +1,3 @@
+- **FR13_AC_1** (Happy Path): Given a user has completed their design, When they submit or click "Finish Design", Then the plan phase is officially closed and the review phase begins. [\[5\]](https://app.heptabase.com/678f5428-4326-45ca-92d6-3e8d1775de92/card/5c0b9c86-8724-4578-a3ad-c9b13e1fa310?\_agentLine=15#ab5ee55a-d4fa-482d-8644-97c7ca79c8a2)
+
+- **FR13_AC_2** (Unhappy Path): Given a user has entered zero content, When they try to finish the design phase, Then the system prevents the action and alerts them that the design cannot be empty. [\[5\]](https://app.heptabase.com/678f5428-4326-45ca-92d6-3e8d1775de92/card/5c0b9c86-8724-4578-a3ad-c9b13e1fa310?\_agentLine=15#ab5ee55a-d4fa-482d-8644-97c7ca79c8a2)

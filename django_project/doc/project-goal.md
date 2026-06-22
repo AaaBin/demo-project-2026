@@ -1,0 +1,1 @@
+# Project Goal: Let user practice for software system architecture design by leveraging LLM for reviewing, discussing and rating architecture.

@@ -1,0 +1,69 @@
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:17-alpine
+    container_name: archkata-postgres
+    environment:
+      POSTGRES_DB: archkata
+      POSTGRES_USER: archkata
+      POSTGRES_PASSWORD: archkata_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U archkata"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # LiteLLM Proxy with content moderation
+  litellm:
+    image: docker.litellm.ai/berriai/litellm:main-stable
+    container_name: archkata-litellm
+    environment:
+      STORE_MODEL_IN_DB: "True"
+      # LiteLLM Configuration
+      LITELLM_MASTER_KEY: sk-1234
+      DATABASE_URL: "postgresql://archkata:archkata_dev_password@postgres:5432/litellm"
+      # Enable content moderation
+      LITELLM_CONTENT_FILTER: "true"
+    env_file:
+      - .env
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./litellm-config.yaml:/app/config.yaml
+    command: 
+      - "--config=/app/config.yaml"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:  # Defines the health check configuration for the container
+      test:
+        - CMD-SHELL
+        - python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:4000/health/liveliness')"  # Command to execute for health check
+      interval: 30s  # Perform health check every 30 seconds
+      timeout: 10s   # Health check command times out after 10 seconds
+      retries: 3     # Retry up to 3 times if health check fails
+      start_period: 40s  # Wait 40 seconds after container start before beginning health checks
+
+  prometheus:
+    image: prom/prometheus
+    volumes:
+      - prometheus_data:/prometheus
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=15d"
+    restart: always
+
+volumes:
+  postgres_data:
+    driver: local
+  prometheus_data:
+    driver: local

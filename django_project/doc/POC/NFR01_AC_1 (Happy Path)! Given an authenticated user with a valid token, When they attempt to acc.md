@@ -1,0 +1,3 @@
+- **NFR01_AC_1** (Happy Path): Given an authenticated user with a valid token, When they attempt to access protected endpoints, Then the server processes their request normally. [\[14\]](https://app.heptabase.com/678f5428-4326-45ca-92d6-3e8d1775de92/card/5c0b9c86-8724-4578-a3ad-c9b13e1fa310?\_agentLine=35#f7e35d87-c7ea-4d65-b8c1-758777577153)
+
+- **NFR01_AC_2** (Security Constraint): Given an unauthenticated or expired visitor, When they try to access a protected page or API, Then the system returns a 401 Unauthorized error and redirects them to the login page. [\[14\]](https://app.heptabase.com/678f5428-4326-45ca-92d6-3e8d1775de92/card/5c0b9c86-8724-4578-a3ad-c9b13e1fa310?\_agentLine=35#f7e35d87-c7ea-4d65-b8c1-758777577153)

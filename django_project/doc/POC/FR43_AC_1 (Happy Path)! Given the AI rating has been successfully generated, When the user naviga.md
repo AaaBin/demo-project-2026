@@ -1,0 +1,1 @@
+- **FR43_AC_1** (Happy Path): Given the AI rating has been successfully generated, When the user navigates to the result page, Then the final score and a summary of the feedback are clearly displayed. [\[11\]](https://app.heptabase.com/678f5428-4326-45ca-92d6-3e8d1775de92/card/5c0b9c86-8724-4578-a3ad-c9b13e1fa310?\_agentLine=27#09570369-1ce3-44d2-a765-dc34607cf369)

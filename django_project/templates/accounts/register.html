@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Register · Architecture Kata{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-md rounded-2xl bg-white p-8 shadow">
+    <h1 class="mb-2 text-2xl font-semibold">Create your account</h1>
+    <p class="mb-6 text-sm text-slate-500">Start practicing architecture reviews with AI feedback.</p>
+    <form method="post" class="space-y-4">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div>
+            <label class="mb-1 block text-sm font-medium">Email</label>
+            {{ form.email }}
+            {{ form.email.errors }}
+        </div>
+        <div>
+            <label class="mb-1 block text-sm font-medium">Password</label>
+            {{ form.password1 }}
+            {{ form.password1.errors }}
+        </div>
+        <div>
+            <label class="mb-1 block text-sm font-medium">Confirm password</label>
+            {{ form.password2 }}
+            {{ form.password2.errors }}
+        </div>
+        <button type="submit" class="w-full rounded bg-indigo-600 px-4 py-2 font-medium text-white">Register</button>
+    </form>
+</div>
+{% endblock %}

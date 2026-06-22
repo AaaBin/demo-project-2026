@@ -1,0 +1,1 @@
+- **NFR04_AC_1** (Security Constraint): Given a client attempts to connect to the web application, When they use a standard HTTP request, Then they are automatically redirected to a secure HTTPS connection. [\[15\]](https://app.heptabase.com/678f5428-4326-45ca-92d6-3e8d1775de92/card/5c0b9c86-8724-4578-a3ad-c9b13e1fa310?\_agentLine=37#c0c9848e-dff9-4ccf-a07d-c4b251b9b8bd)

@@ -1,0 +1,5 @@
+- **FR06_AC_1** (Happy Path): Given a visitor provides valid credentials, When they submit the login or registration form, Then they are authenticated and redirected to the system dashboard. [\[3\]](https://app.heptabase.com/678f5428-4326-45ca-92d6-3e8d1775de92/card/5c0b9c86-8724-4578-a3ad-c9b13e1fa310?\_agentLine=11#0f3d57dd-9a13-4a7e-870b-4b742627b894)
+
+- **FR06_AC_2** (Unhappy Path): Given a visitor provides an invalid email or password, When they submit the form, Then the system denies access and displays an general error message. [\[3\]](https://app.heptabase.com/678f5428-4326-45ca-92d6-3e8d1775de92/card/5c0b9c86-8724-4578-a3ad-c9b13e1fa310?\_agentLine=11#0f3d57dd-9a13-4a7e-870b-4b742627b894)
+
+- **FR06_AC_3** (Security Constraint): Given a user repeatedly fails to log in, When the failure threshold is reached, Then the system temporarily locks the account for 5min. [\[3\]](https://app.heptabase.com/678f5428-4326-45ca-92d6-3e8d1775de92/card/5c0b9c86-8724-4578-a3ad-c9b13e1fa310?\_agentLine=11#0f3d57dd-9a13-4a7e-870b-4b742627b894)

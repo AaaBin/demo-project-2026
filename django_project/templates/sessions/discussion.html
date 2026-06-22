@@ -1,0 +1,381 @@
+{% extends 'base.html' %}
+{% block title %}Discussion · Architecture Kata{% endblock %}
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+    <div>
+        <h1 class="text-3xl font-semibold">{{ session.kata.title }}</h1>
+        <!-- <p class="mt-2 text-slate-500">Discuss each review stream separately so revisions stay tied to the right reviewer.</p> -->
+    </div>
+    <div class="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+        <span class="rounded-full bg-blue-100 px-3 py-1 text-sm font-medium text-blue-700">Phase: {{ session.get_phase_display }}</span>
+        <button id="finish-button" class="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-700">Finish discussion</button>
+    </div>
+</div>
+
+<!-- <div class="mb-4 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+    <div class="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Active reviewer</p>
+        <p id="active-reviewer-name" class="mt-1 text-lg font-semibold text-slate-900">{% if reviewers %}{{ reviewers.0.name }}{% else %}AI Reviewer{% endif %}</p>
+        <p class="text-sm text-slate-500">Switch tabs to keep each feedback thread separate.</p>
+    </div>
+    <p id="status" class="text-sm text-red-500 hidden"></p>
+</div> -->
+
+{% if reviewers|length > 1 %}
+    <div id="reviewer-tabs" class="mb-4 flex flex-wrap gap-2">
+        {% for reviewer in reviewers %}
+            <button
+                type="button"
+                data-reviewer-tab="{{ reviewer.id }}"
+                data-reviewer-name="{{ reviewer.name }}"
+                class="rounded-full border px-4 py-2 text-sm font-medium transition-colors {% if forloop.first %}border-indigo-500 bg-indigo-50 text-indigo-700{% else %}border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900{% endif %}">
+                {{ reviewer.name }}
+            </button>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<div class="grid gap-6 lg:h-[calc(100vh-17rem)] lg:min-h-0 lg:grid-cols-[300px,1fr]">
+    {# ── Left sidebar: file browser ────────────────────────────────────────── #}
+    <aside class="flex flex-col gap-4 overflow-y-auto rounded-2xl bg-white p-4 shadow lg:min-h-0">
+        {% if workspace_files %}
+            <div>
+                <h2 class="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Design files</h2>
+                <div class="space-y-1">
+                    {% for file in workspace_files %}
+                        <button
+                            class="w-full rounded border px-3 py-2 text-left text-sm border-slate-200 hover:border-indigo-400 hover:bg-indigo-50 transition-colors"
+                            onclick="openFileModal('{{ file.name|escapejs }}', document.getElementById('design-file-content-{{ forloop.counter }}').textContent)">
+                            {{ file.name }}
+                            <span id="design-file-content-{{ forloop.counter }}" class="hidden">{{ file.content }}</span>
+                        </button>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+        {% if review_files %}
+            <div>
+                <h2 class="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Review notes</h2>
+                <div class="space-y-1">
+                    {% for file in review_files %}
+                        <button
+                            data-reviewer-file="{{ file.generated_by_reviewer_id|default:'' }}"
+                            class="w-full rounded border px-3 py-2 text-left text-sm border-slate-200 transition-colors hover:border-indigo-400 hover:bg-indigo-50"
+                            onclick="openFileModal('{{ file.generated_by_reviewer.name|escapejs }}', document.getElementById('review-content-{{ forloop.counter }}').textContent)">
+                            {{ file.generated_by_reviewer.name }}
+                            <span id="review-content-{{ forloop.counter }}" class="hidden">{{ file.content }}</span>
+                        </button>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+        <!-- <div class="mt-auto rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500">
+            Use the header action to move into revision after each reviewer thread is resolved.
+        </div> -->
+    </aside>
+
+    {# ── Right panel: chat ─────────────────────────────────────────────────── #}
+    <section class="flex min-h-0 flex-col overflow-hidden rounded-2xl bg-white shadow">
+        <!-- <div class="border-b px-4 py-4">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Conversation</p>
+            <p id="conversation-description" class="mt-1 text-sm text-slate-500">Clarify feedback, challenge assumptions, and pressure-test the design with the active reviewer.</p>
+        </div> -->
+        <div id="message-list" class="min-h-0 flex-1 overflow-y-auto p-4 space-y-4 scroll-smooth">
+            {% for message in messages %}
+                {% if message.sender_type == 'AI' %}
+                    <div class="message-item flex items-start gap-3" data-reviewer-id="{{ message.reviewer_id|default:default_reviewer_id }}">
+                        <div class="flex-shrink-0 w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-white text-xs font-bold">AI</div>
+                        <div class="max-w-[75%]">
+                            <p class="text-xs font-semibold text-slate-500 mb-1">{{ message.reviewer.name|default:'AI Reviewer' }}</p>
+                            <div class="rounded-2xl rounded-tl-sm bg-slate-100 px-4 py-3 text-sm text-slate-800 prose prose-sm max-w-none markdown-body">{{ message.message }}</div>
+                            <p class="mt-1 text-xs text-slate-400">{{ message.created_at|date:"H:i" }}</p>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="message-item flex items-start justify-end gap-3" data-reviewer-id="{{ message.reviewer_id|default:default_reviewer_id }}">
+                        <div class="max-w-[75%] text-right">
+                            <p class="text-xs font-semibold text-slate-500 mb-1">You</p>
+                            <div class="rounded-2xl rounded-tr-sm bg-indigo-600 px-4 py-3 text-sm text-white whitespace-pre-wrap">{{ message.message }}</div>
+                            <p class="mt-1 text-xs text-slate-400">{{ message.created_at|date:"H:i" }}</p>
+                        </div>
+                        <div class="flex-shrink-0 w-8 h-8 rounded-full bg-slate-300 flex items-center justify-center text-slate-600 text-xs font-bold">You</div>
+                    </div>
+                {% endif %}
+            {% endfor %}
+
+            <div id="thread-empty-state" class="hidden rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-10 text-center text-sm text-slate-500">
+                No messages yet for this reviewer. Start the thread below.
+            </div>
+
+            <div id="typing-indicator" class="hidden items-start gap-3" data-reviewer-id="{{ default_reviewer_id }}">
+                <div class="flex-shrink-0 w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-white text-xs font-bold">AI</div>
+                <div class="rounded-2xl rounded-tl-sm bg-slate-100 px-4 py-3">
+                    <span class="flex gap-1">
+                        <span class="w-2 h-2 rounded-full bg-slate-400 animate-bounce" style="animation-delay:0ms"></span>
+                        <span class="w-2 h-2 rounded-full bg-slate-400 animate-bounce" style="animation-delay:150ms"></span>
+                        <span class="w-2 h-2 rounded-full bg-slate-400 animate-bounce" style="animation-delay:300ms"></span>
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <div class="border-t p-3">
+            <div class="mb-2 flex items-center justify-between text-xs text-slate-500">
+                <span>Replying to <span id="composer-reviewer-name" class="font-semibold text-slate-700">{% if reviewers %}{{ reviewers.0.name }}{% else %}AI Reviewer{% endif %}</span></span>
+                <span>Press Enter to send, Shift+Enter for a new line.</span>
+            </div>
+            <div class="flex items-end gap-3">
+            <textarea
+                id="message"
+                rows="2"
+                class="flex-1 resize-none rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                placeholder="Ask follow-up questions or explain your design decisions..."
+            ></textarea>
+            <button id="send-button" class="flex-shrink-0 rounded-xl bg-indigo-600 p-3 text-white hover:bg-indigo-700 transition-colors disabled:opacity-50" title="Send">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+                </svg>
+            </button>
+            </div>
+        </div>
+    </section>
+</div>
+
+{# ── File preview modal ────────────────────────────────────────────────────── #}
+<div id="file-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4">
+    <div class="flex w-full max-w-3xl flex-col rounded-2xl bg-white shadow-xl" style="max-height: 80vh">
+        <div class="flex items-center justify-between border-b px-6 py-4">
+            <h3 id="file-modal-title" class="text-lg font-semibold"></h3>
+            <button onclick="closeFileModal()" class="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+        <div id="file-modal-content" class="overflow-y-auto p-6 prose prose-sm max-w-none"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // ── Markdown rendering ──────────────────────────────────────────────────
+    marked.setOptions({ breaks: true });
+
+    // Render server-side AI messages as markdown
+    document.querySelectorAll('.markdown-body').forEach(el => {
+        el.innerHTML = marked.parse(el.textContent);
+    });
+
+    // ── File preview modal ──────────────────────────────────────────────────
+    const fileModal = document.getElementById('file-modal');
+
+    function openFileModal(name, content) {
+        document.getElementById('file-modal-title').textContent = name;
+        document.getElementById('file-modal-content').innerHTML = marked.parse(content);
+        fileModal.classList.remove('hidden');
+        fileModal.classList.add('flex');
+    }
+
+    function closeFileModal() {
+        fileModal.classList.add('hidden');
+        fileModal.classList.remove('flex');
+    }
+
+    fileModal.addEventListener('click', e => { if (e.target === fileModal) closeFileModal(); });
+
+    // ── Chat ────────────────────────────────────────────────────────────────
+    const messageList = document.getElementById('message-list');
+    const typingIndicator = document.getElementById('typing-indicator');
+    const sendButton = document.getElementById('send-button');
+    const messageInput = document.getElementById('message');
+    const statusEl = document.getElementById('status');
+    const threadEmptyState = document.getElementById('thread-empty-state');
+    const activeReviewerNameEl = document.getElementById('active-reviewer-name');
+    const composerReviewerNameEl = document.getElementById('composer-reviewer-name');
+    const reviewerTabs = Array.from(document.querySelectorAll('[data-reviewer-tab]'));
+    const reviewerFileButtons = Array.from(document.querySelectorAll('[data-reviewer-file]'));
+    const reviewerNames = reviewerTabs.reduce((lookup, button) => {
+        lookup[button.dataset.reviewerTab] = button.dataset.reviewerName;
+        return lookup;
+    }, {});
+    const defaultReviewerId = '{{ default_reviewer_id }}';
+    let activeReviewerId = defaultReviewerId || (reviewerTabs[0] ? reviewerTabs[0].dataset.reviewerTab : '');
+
+    function hideStatus() {
+        if (!statusEl) return;
+        statusEl.classList.add('hidden');
+    }
+
+    function showStatus(message) {
+        if (!statusEl) return;
+        statusEl.textContent = message;
+        statusEl.classList.remove('hidden');
+    }
+
+    function scrollToBottom() { messageList.scrollTop = messageList.scrollHeight; }
+
+    function formatTime(isoString) {
+        const d = new Date(isoString);
+        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function updateVisibleMessages() {
+        const messageItems = Array.from(messageList.querySelectorAll('.message-item'));
+        let visibleCount = 0;
+        messageItems.forEach((item) => {
+            const isVisible = !activeReviewerId || item.dataset.reviewerId === activeReviewerId;
+            item.classList.toggle('hidden', !isVisible);
+            if (isVisible) {
+                visibleCount += 1;
+            }
+        });
+
+        const indicatorVisible = !typingIndicator.classList.contains('hidden') && (!activeReviewerId || typingIndicator.dataset.reviewerId === activeReviewerId);
+        if (threadEmptyState) {
+            threadEmptyState.classList.toggle('hidden', visibleCount > 0 || indicatorVisible);
+        }
+        scrollToBottom();
+    }
+
+    function setActiveReviewer(reviewerId) {
+        activeReviewerId = reviewerId || defaultReviewerId || '';
+        const reviewerName = reviewerNames[activeReviewerId] || 'AI Reviewer';
+        if (activeReviewerNameEl) {
+            activeReviewerNameEl.textContent = reviewerName;
+        }
+        composerReviewerNameEl.textContent = reviewerName;
+        messageInput.placeholder = 'Ask ' + reviewerName + ' follow-up questions or explain your design decisions...';
+
+        reviewerTabs.forEach((button) => {
+            const isActive = button.dataset.reviewerTab === activeReviewerId;
+            button.className = 'rounded-full border px-4 py-2 text-sm font-medium transition-colors ' + (
+                isActive
+                    ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900'
+            );
+        });
+
+        reviewerFileButtons.forEach((button) => {
+            const isActive = activeReviewerId && button.dataset.reviewerFile === activeReviewerId;
+            button.classList.toggle('border-indigo-400', isActive);
+            button.classList.toggle('bg-indigo-50', isActive);
+            button.classList.toggle('text-indigo-700', isActive);
+        });
+
+        updateVisibleMessages();
+    }
+
+    function appendMessage(senderType, senderName, text, timeStr, reviewerId) {
+        const isAI = senderType === 'AI';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'message-item flex items-start gap-3' + (isAI ? '' : ' justify-end');
+        wrapper.dataset.reviewerId = reviewerId || defaultReviewerId || '';
+
+        const avatar = document.createElement('div');
+        avatar.className = 'flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ' +
+            (isAI ? 'bg-indigo-600 text-white' : 'bg-slate-300 text-slate-600');
+        avatar.textContent = isAI ? 'AI' : 'You';
+
+        const content = document.createElement('div');
+        content.className = 'max-w-[75%]' + (isAI ? '' : ' text-right');
+
+        const name = document.createElement('p');
+        name.className = 'text-xs font-semibold text-slate-500 mb-1';
+        name.textContent = isAI ? senderName : 'You';
+
+        const bubble = document.createElement('div');
+        if (isAI) {
+            bubble.className = 'rounded-2xl rounded-tl-sm bg-slate-100 px-4 py-3 text-sm text-slate-800 prose prose-sm max-w-none';
+            bubble.innerHTML = marked.parse(text);
+        } else {
+            bubble.className = 'rounded-2xl rounded-tr-sm bg-indigo-600 px-4 py-3 text-sm text-white whitespace-pre-wrap';
+            bubble.textContent = text;
+        }
+
+        const time = document.createElement('p');
+        time.className = 'mt-1 text-xs text-slate-400';
+        time.textContent = timeStr;
+
+        content.appendChild(name);
+        content.appendChild(bubble);
+        content.appendChild(time);
+
+        if (isAI) {
+            wrapper.appendChild(avatar);
+            wrapper.appendChild(content);
+        } else {
+            wrapper.appendChild(content);
+            wrapper.appendChild(avatar);
+        }
+
+        messageList.insertBefore(wrapper, threadEmptyState || typingIndicator);
+        updateVisibleMessages();
+    }
+
+    function sendMessage() {
+        const message = messageInput.value.trim();
+        if (!message) return;
+
+        appendMessage('USER', 'You', message, formatTime(new Date().toISOString()), activeReviewerId);
+        messageInput.value = '';
+        sendButton.disabled = true;
+        typingIndicator.dataset.reviewerId = activeReviewerId;
+        typingIndicator.classList.remove('hidden');
+        typingIndicator.classList.add('flex');
+        hideStatus();
+        updateVisibleMessages();
+
+        const body = new URLSearchParams({ message, reviewer_id: activeReviewerId });
+        fetch('{{ send_url }}', {
+            method: 'POST',
+            headers: { 'X-CSRFToken': '{{ csrf_token }}', 'Content-Type': 'application/x-www-form-urlencoded' },
+            body,
+        }).then(r => r.json()).then(data => {
+            typingIndicator.classList.add('hidden');
+            typingIndicator.classList.remove('flex');
+            sendButton.disabled = false;
+            if (data.error) {
+                showStatus(data.error);
+                updateVisibleMessages();
+                return;
+            }
+            setActiveReviewer(data.reviewer_id || activeReviewerId);
+            appendMessage('AI', data.reviewer_name || 'AI Reviewer', data.message, data.created_at || '', data.reviewer_id || activeReviewerId);
+        }).catch(() => {
+            typingIndicator.classList.add('hidden');
+            typingIndicator.classList.remove('flex');
+            sendButton.disabled = false;
+            showStatus('Failed to send. Please try again.');
+            updateVisibleMessages();
+        });
+    }
+
+    sendButton.addEventListener('click', sendMessage);
+    messageInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+    });
+
+    reviewerTabs.forEach((button) => {
+        button.addEventListener('click', () => setActiveReviewer(button.dataset.reviewerTab));
+    });
+
+    document.getElementById('finish-button').addEventListener('click', () => {
+        fetch('{{ finish_url }}', {
+            method: 'POST',
+            headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+        }).then(r => r.json()).then(data => {
+            if (data.error) {
+                showStatus(data.error);
+                return;
+            }
+            window.location.href = data.redirect_url;
+        });
+    });
+
+    setActiveReviewer(activeReviewerId);
+</script>
+{% endblock %}

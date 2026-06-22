@@ -1,0 +1,3 @@
+- **FR21_AC_1** (Happy Path): Given the plan phase has ended, When the AI reviewer analyzes the design text, Then it successfully generates relevant comments, questions, or challenges based on the user's input. [\[6\]](https://app.heptabase.com/678f5428-4326-45ca-92d6-3e8d1775de92/card/5c0b9c86-8724-4578-a3ad-c9b13e1fa310?\_agentLine=17#550ffbae-899c-4444-b570-10bc4f640de3)
+
+- **FR21_AC_2** (Unhappy Path): Given the LLM service is temporarily unavailable or times out, When the system requests a review, Then the user receives a friendly failure notification with an option to retry. [\[6\]](https://app.heptabase.com/678f5428-4326-45ca-92d6-3e8d1775de92/card/5c0b9c86-8724-4578-a3ad-c9b13e1fa310?\_agentLine=17#550ffbae-899c-4444-b570-10bc4f640de3)

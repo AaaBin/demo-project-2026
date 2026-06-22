@@ -1,0 +1,3 @@
+- **NFR07_AC_1** (Happy Path): Given a user writes a benign and professional design, When the content is analyzed by the filter, Then the system allows the content to be processed by the LLM. [\[16\]](https://app.heptabase.com/678f5428-4326-45ca-92d6-3e8d1775de92/card/5c0b9c86-8724-4578-a3ad-c9b13e1fa310?\_agentLine=39#06b46f31-84ed-424c-9005-b58625e9d0b3)
+
+- **NFR07_AC_2** (Security Constraint): Given a user inputs prompt injections, hate speech, or hostile instructions, When the filter inspects the payload, Then the system blocks the content and returns a policy violation error. [\[16\]](https://app.heptabase.com/678f5428-4326-45ca-92d6-3e8d1775de92/card/5c0b9c86-8724-4578-a3ad-c9b13e1fa310?\_agentLine=39#06b46f31-84ed-424c-9005-b58625e9d0b3)

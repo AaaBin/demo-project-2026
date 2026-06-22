@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ArchKata.Api/ArchKata.Api.csproj" />
+    <Project Path="src/ArchKata.AppHost/ArchKata.AppHost.csproj" />
+    <Project Path="src/ArchKata.Core/ArchKata.Core.csproj" />
+    <Project Path="src/ArchKata.Infrastructure/ArchKata.Infrastructure.csproj" />
+    <Project Path="src/ArchKata.ServiceDefaults/ArchKata.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ArchKata.Tests/ArchKata.Tests.csproj" />
+  </Folder>
+</Solution>
